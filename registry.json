@@ -964,6 +964,26 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/accounts/xlsx.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/accounts/useAccountsData.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/accounts/accountsLogic.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/accounts/SupplierCell.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/accounts/AccountsPage.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/supabase/set-password-page.tsx",
           "type": "registry:component"
         },
