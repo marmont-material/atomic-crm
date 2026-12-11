@@ -44,6 +44,22 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/today/useTodayData.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/today/todayLogic.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/today/WorkCard.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/today/TodayPage.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/tasks/tasksPredicate.ts",
           "type": "registry:component"
         },
