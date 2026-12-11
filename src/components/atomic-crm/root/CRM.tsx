@@ -27,6 +27,7 @@ import { ConfirmationRequired } from "../login/ConfirmationRequired";
 import { ImportPage } from "../misc/ImportPage";
 import { OutreachPage } from "../outreach/OutreachPage";
 import { AccountsPage } from "../accounts/AccountsPage";
+import { TodayPage } from "../today/TodayPage";
 import { ChangelogPage } from "../misc/ChangelogPage";
 import {
   getAuthProvider as defaultAuthProviderBuilder,
@@ -265,6 +266,7 @@ const DesktopAdmin = (
         <Route path={ChangelogPage.path} element={<ChangelogPage />} />
         <Route path={OutreachPage.path} element={<OutreachPage />} />
         <Route path={AccountsPage.path} element={<AccountsPage />} />
+        <Route path={TodayPage.path} element={<TodayPage />} />
       </CustomRoutes>
       <Resource name="deals" {...deals} />
       <Resource name="contacts" {...contacts} />

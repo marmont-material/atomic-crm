@@ -27,6 +27,8 @@ const Header = () => {
     currentPath = "/deals";
   } else if (matchPath("/outreach", location.pathname)) {
     currentPath = "/outreach";
+  } else if (matchPath("/today", location.pathname)) {
+    currentPath = "/today";
   } else if (matchPath("/accounts", location.pathname)) {
     currentPath = "/accounts";
   } else {
@@ -61,6 +63,11 @@ const Header = () => {
                     label={translate("ra.page.dashboard")}
                     to="/"
                     isActive={currentPath === "/"}
+                  />
+                  <NavigationTab
+                    label="Today"
+                    to="/today"
+                    isActive={currentPath === "/today"}
                   />
                   <NavigationTab
                     label={translate("resources.contacts.name", {
