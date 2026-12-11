@@ -50,6 +50,7 @@ create table public.stage_definitions (
 alter table public.suppliers add column if not exists principal text;
 alter table public.suppliers add column if not exists territories text[] not null default '{}';
 alter table public.suppliers add column if not exists active boolean not null default true;
+alter table public.suppliers add column if not exists sort_order smallint;
 
 -- ---------------------------------------------------------------------------
 -- Organisations: hierarchy and company-level status (one row per company)
@@ -67,6 +68,9 @@ create table public.organisation_profiles (
   growth_flag text,
   country text,
   notes text,
+  engagement text check (engagement in ('met', 'in_contact', 'planned', 'contacted')),
+  report_name text,
+  report_position smallint,
   updated_at timestamp with time zone not null default now(),
   check (parent_company_id is null or parent_company_id <> company_id)
 );
@@ -418,6 +422,22 @@ create trigger prospects_stage_check before insert or update of stage_code on pu
   for each row execute function public.erp_check_stage_code('prospect');
 create trigger supplier_candidates_stage_check before insert or update of stage_code on public.supplier_candidates
   for each row execute function public.erp_check_stage_code('supplier_candidate');
+
+-- Every new company gets a profile, so it shows on the Accounts screen
+create or replace function public.erp_add_organisation_profile()
+returns trigger
+language plpgsql
+set search_path to ''
+as $$
+begin
+  insert into public.organisation_profiles (company_id) values (new.id)
+  on conflict (company_id) do nothing;
+  return new;
+end;
+$$;
+
+create trigger companies_add_organisation_profile after insert on public.companies
+  for each row execute function public.erp_add_organisation_profile();
 
 -- updated_at maintenance
 create trigger rule_settings_touch before update on public.rule_settings for each row execute function public.erp_touch_updated_at();

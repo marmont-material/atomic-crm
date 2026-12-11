@@ -93,3 +93,13 @@ create table public.backup_20261207_tasks (
   fts tsvector
 );
 alter table public.backup_20261207_tasks enable row level security;
+
+-- Copies taken before the 2026-12-11 Accounts data load (build stage 2).
+create table public.backup_20261211_companies (like public.companies);
+alter table public.backup_20261211_companies enable row level security;
+
+create table public.backup_20261211_supplier_rules (like public.supplier_rules);
+alter table public.backup_20261211_supplier_rules enable row level security;
+
+create table public.backup_20261211_suppliers (like public.suppliers);
+alter table public.backup_20261211_suppliers enable row level security;
