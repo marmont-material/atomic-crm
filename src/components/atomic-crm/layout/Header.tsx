@@ -1,4 +1,11 @@
-import { FileText, Import, Settings, User, Users } from "lucide-react";
+import {
+  FileText,
+  Import,
+  Settings,
+  ShieldCheck,
+  User,
+  Users,
+} from "lucide-react";
 import { CanAccess, useTranslate, useUserMenu } from "ra-core";
 import { Link, matchPath, useLocation } from "react-router";
 import { RefreshButton } from "@/components/admin/refresh-button";
@@ -42,7 +49,7 @@ const Header = () => {
           <div className="px-4">
             <div className="flex justify-between items-center flex-1">
               <Link
-                to="/"
+                to="/today"
                 className="flex items-center gap-2 text-secondary-foreground no-underline"
               >
                 <img
@@ -59,11 +66,6 @@ const Header = () => {
               </Link>
               <div>
                 <nav className="flex">
-                  <NavigationTab
-                    label={translate("ra.page.dashboard")}
-                    to="/"
-                    isActive={currentPath === "/"}
-                  />
                   <NavigationTab
                     label="Today"
                     to="/today"
@@ -84,18 +86,6 @@ const Header = () => {
                     isActive={currentPath === "/companies"}
                   />
                   <NavigationTab
-                    label={translate("resources.deals.name", {
-                      smart_count: 2,
-                    })}
-                    to="/deals"
-                    isActive={currentPath === "/deals"}
-                  />
-                  <NavigationTab
-                    label="Accounts"
-                    to="/accounts"
-                    isActive={currentPath === "/accounts"}
-                  />
-                  <NavigationTab
                     label="Outreach"
                     to="/outreach"
                     isActive={currentPath === "/outreach"}
@@ -114,6 +104,7 @@ const Header = () => {
                   <CanAccess resource="configuration" action="edit">
                     <SettingsMenu />
                   </CanAccess>
+                  <SupplierRulesMenuItem />
                   <ImportFromJsonMenuItem />
                   <ChangelogMenuItem />
                 </UserMenu>
@@ -194,6 +185,23 @@ const SettingsMenu = () => {
     >
       <Settings />
       {translate("crm.settings.title")}
+    </DropdownMenuItem>
+  );
+};
+
+// Supplier ringfence rules are a setting, so they live in this menu, not the main tabs.
+const SupplierRulesMenuItem = () => {
+  const userMenuContext = useUserMenu();
+  if (!userMenuContext) {
+    throw new Error("<SupplierRulesMenuItem> must be used inside <UserMenu>");
+  }
+  return (
+    <DropdownMenuItem
+      onClick={userMenuContext.onClose}
+      render={<Link to="/accounts" className="flex items-center gap-2" />}
+    >
+      <ShieldCheck />
+      Supplier rules
     </DropdownMenuItem>
   );
 };

@@ -1,11 +1,5 @@
-import { Handshake } from "lucide-react";
 import { Link } from "react-router";
-import {
-  useCreatePath,
-  useListContext,
-  useRecordContext,
-  useTranslate,
-} from "ra-core";
+import { useCreatePath, useListContext, useRecordContext } from "ra-core";
 import { ReferenceManyField } from "@/components/admin/reference-many-field";
 import { Card } from "@/components/ui/card";
 
@@ -17,7 +11,6 @@ import { CompanyAvatar } from "./CompanyAvatar";
 export const CompanyCard = (props: { record?: Company }) => {
   const createPath = useCreatePath();
   const record = useRecordContext<Company>(props);
-  const translate = useTranslate();
   const { companySectors } = useConfigurationContext();
   if (!record) return null;
 
@@ -37,6 +30,11 @@ export const CompanyCard = (props: { record?: Company }) => {
         <div className="flex flex-col items-center gap-1">
           <CompanyAvatar />
           <div className="text-center mt-1">
+            {record.dishang === "dishang" && (
+              <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] text-sky-800 dark:bg-sky-950 dark:text-sky-200">
+                Dishang's account
+              </span>
+            )}
             <h6 className="text-sm font-medium">{record.name}</h6>
             <p className="text-xs text-muted-foreground">{sectorLabel}</p>
           </div>
@@ -49,18 +47,7 @@ export const CompanyCard = (props: { record?: Company }) => {
               </ReferenceManyField>
             ) : null}
           </div>
-          {record.nb_deals ? (
-            <div className="flex items-center ml-2 gap-0.5">
-              <Handshake className="w-4 h-4 text-muted-foreground" />
-              <span className="text-sm font-medium">{record.nb_deals}</span>
-              <span className="text-xs text-muted-foreground">
-                {translate("resources.deals.name", {
-                  smart_count: record.nb_deals ?? 0,
-                  _: "Deal |||| Deals",
-                })}
-              </span>
-            </div>
-          ) : null}
+          <ContactTrust record={record} />
         </div>
       </Card>
     </Link>
@@ -94,5 +81,30 @@ const AvatarGroupIterator = () => {
         </span>
       )}
     </div>
+  );
+};
+
+// Validated contacts are what make an account real; a brand with none is only a name.
+const ContactTrust = ({ record }: { record: Company }) => {
+  const total = record.nb_contacts ?? 0;
+  const confirmed = record.nb_confirmed_contacts ?? 0;
+  if (total === 0) {
+    return (
+      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+        No contacts
+      </span>
+    );
+  }
+  return (
+    <span className="text-xs text-muted-foreground">
+      {confirmed > 0 ? (
+        <span className="font-medium text-green-700 dark:text-green-300">
+          {confirmed} confirmed
+        </span>
+      ) : (
+        "None confirmed"
+      )}{" "}
+      · {total} in all
+    </span>
   );
 };
