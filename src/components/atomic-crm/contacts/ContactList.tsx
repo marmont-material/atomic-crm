@@ -46,7 +46,6 @@ export const ContactList = () => {
       actions={<ContactListActions />}
       perPage={25}
       sort={{ field: "last_seen", order: "DESC" }}
-      filterDefaultValues={{ contact_status: "active" }}
       exporter={exporter}
     >
       <ContactListLayoutDesktop />
@@ -104,7 +103,6 @@ export const ContactListMobile = () => {
     <InfiniteListBase
       perPage={25}
       sort={{ field: "last_seen", order: "DESC" }}
-      filterDefaultValues={{ contact_status: "active" }}
       exporter={exporter}
       queryOptions={{
         onError: () => {
