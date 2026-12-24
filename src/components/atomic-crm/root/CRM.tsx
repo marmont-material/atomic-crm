@@ -17,7 +17,6 @@ import { OAuthConsentPage } from "@/components/supabase/oauth-consent-page";
 
 import companies from "../companies";
 import contacts from "../contacts";
-import { Dashboard } from "../dashboard/Dashboard";
 import { MobileDashboard } from "../dashboard/MobileDashboard";
 import deals from "../deals";
 import { Layout } from "../layout/Layout";
@@ -28,6 +27,7 @@ import { ImportPage } from "../misc/ImportPage";
 import { OutreachPage } from "../outreach/OutreachPage";
 import { AccountsPage } from "../accounts/AccountsPage";
 import { TodayPage } from "../today/TodayPage";
+import { GoToToday } from "../today/GoToToday";
 import { ChangelogPage } from "../misc/ChangelogPage";
 import {
   getAuthProvider as defaultAuthProviderBuilder,
@@ -242,7 +242,7 @@ const DesktopAdmin = (
   return (
     <Admin
       layout={props.layout ?? Layout}
-      dashboard={props.dashboard ?? Dashboard}
+      dashboard={props.dashboard ?? GoToToday}
       {...props}
     >
       <CustomRoutes noLayout>

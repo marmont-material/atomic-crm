@@ -103,3 +103,10 @@ alter table public.backup_20261211_supplier_rules enable row level security;
 
 create table public.backup_20261211_suppliers (like public.suppliers);
 alter table public.backup_20261211_suppliers enable row level security;
+
+-- Copies taken before the 2026-12-17 contact trust and Dishang update.
+create table public.backup_20261217_contact_profiles (like public.contact_profiles);
+alter table public.backup_20261217_contact_profiles enable row level security;
+
+create table public.backup_20261217_organisation_profiles (like public.organisation_profiles);
+alter table public.backup_20261217_organisation_profiles enable row level security;

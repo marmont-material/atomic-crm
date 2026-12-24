@@ -96,6 +96,9 @@ export const generateContacts = (db: Db, size = 500): Required<Contact>[] => {
       sales_id: company.sales_id!,
       nb_tasks: 0,
       linkedin_url: null,
+      warmth: "blind",
+      contact_status: "active",
+      email_trust: "unconfirmed",
     };
   });
 };

@@ -72,6 +72,11 @@ export type Company = {
   context_links?: string[];
   nb_contacts?: number;
   nb_deals?: number;
+  // From organisation_profiles and contact_profiles, via companies_summary
+  nb_confirmed_contacts?: number;
+  level?: "group" | "brand" | "division" | null;
+  company_type?: string | null;
+  dishang?: "dishang" | "shared" | null;
 } & Pick<RaRecord, "id">;
 
 export type EmailAndType = {
@@ -103,6 +108,10 @@ export type Contact = {
   phone_jsonb: PhoneNumberAndType[];
   nb_tasks?: number;
   company_name?: string;
+  // From contact_profiles, via contacts_summary
+  warmth?: "blind" | "warm" | "close" | null;
+  contact_status?: string | null;
+  email_trust?: "confirmed" | "unconfirmed" | "guessed" | "none" | null;
 } & Pick<RaRecord, "id">;
 
 export type ContactNote = {

@@ -1,31 +1,23 @@
 import { endOfYesterday, startOfMonth, startOfWeek, subMonths } from "date-fns";
-import { CheckSquare, Clock, Tag, TrendingUp, Users } from "lucide-react";
-import {
-  useGetIdentity,
-  useGetList,
-  useListContext,
-  useTranslate,
-} from "ra-core";
+import { CheckSquare, Clock, Mail, Tag, TrendingUp, Users } from "lucide-react";
+import { useGetIdentity, useListContext, useTranslate } from "ra-core";
 import { ToggleFilterButton } from "@/components/admin/toggle-filter-button";
-import { Badge } from "@/components/ui/badge";
 
 import { FilterCategory } from "../filters/FilterCategory";
-import { Status } from "../misc/Status";
-import { useConfigurationContext } from "../root/ConfigurationContext";
+import {
+  STATUS_LABELS,
+  TRUST_LABELS,
+  WARMTH_LABELS,
+} from "./contactProfileLabels";
 import { ResponsiveFilters } from "../misc/ResponsiveFilters";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ActiveFilterButton } from "../misc/ActiveFilterButton";
 import { AccountManagerFilter } from "../sales/AccountManagerInput";
 
 export const ContactListFilter = () => {
-  const { noteStatuses } = useConfigurationContext();
   const isMobile = useIsMobile();
   const { identity } = useGetIdentity();
   const translate = useTranslate();
-  const { data } = useGetList("tags", {
-    pagination: { page: 1, perPage: 10 },
-    sort: { field: "name", order: "ASC" },
-  });
 
   return (
     <ResponsiveFilters
@@ -90,46 +82,40 @@ export const ContactListFilter = () => {
         />
       </FilterCategory>
 
-      <FilterCategory
-        label="resources.notes.fields.status"
-        icon={<TrendingUp />}
-      >
-        {noteStatuses.map((status) => (
+      <FilterCategory label="Warmth" icon={<TrendingUp />}>
+        {Object.entries(WARMTH_LABELS).map(([value, label]) => (
           <ToggleFilterButton
-            key={status.value}
+            key={value}
             className="w-auto md:w-full justify-between h-10 md:h-8"
-            label={
-              <span>
-                {status.label} <Status status={status.value} />
-              </span>
-            }
-            value={{ status: status.value }}
+            label={label}
+            value={{ warmth: value }}
             size={isMobile ? "lg" : undefined}
           />
         ))}
       </FilterCategory>
 
-      <FilterCategory label="resources.contacts.filters.tags" icon={<Tag />}>
-        {data &&
-          data.map((record) => (
-            <ToggleFilterButton
-              className="w-auto md:w-full justify-between h-10 md:h-8"
-              key={record.id}
-              label={
-                <Badge
-                  variant="secondary"
-                  className="text-black text-sm md:text-xs font-normal cursor-pointer"
-                  style={{
-                    backgroundColor: record?.color,
-                  }}
-                >
-                  {record?.name}
-                </Badge>
-              }
-              value={{ "tags@cs": `{${record.id}}` }}
-              size={isMobile ? "lg" : undefined}
-            />
-          ))}
+      <FilterCategory label="Email" icon={<Mail />}>
+        {Object.entries(TRUST_LABELS).map(([value, label]) => (
+          <ToggleFilterButton
+            key={value}
+            className="w-auto md:w-full justify-between h-10 md:h-8"
+            label={label}
+            value={{ email_trust: value }}
+            size={isMobile ? "lg" : undefined}
+          />
+        ))}
+      </FilterCategory>
+
+      <FilterCategory label="Status" icon={<Tag />}>
+        {Object.entries(STATUS_LABELS).map(([value, label]) => (
+          <ToggleFilterButton
+            key={value}
+            className="w-auto md:w-full justify-between h-10 md:h-8"
+            label={label}
+            value={{ contact_status: value }}
+            size={isMobile ? "lg" : undefined}
+          />
+        ))}
       </FilterCategory>
 
       <FilterCategory
@@ -164,12 +150,7 @@ export const ContactListFilter = () => {
 };
 
 export const ContactListFilterSummary = () => {
-  const { noteStatuses } = useConfigurationContext();
   const { identity } = useGetIdentity();
-  const { data } = useGetList("tags", {
-    pagination: { page: 1, perPage: 10 },
-    sort: { field: "name", order: "ASC" },
-  });
   const { filterValues } = useListContext();
   const hasFilters = !!Object.entries(filterValues || {}).filter(
     ([key]) => key !== "q",
@@ -222,38 +203,30 @@ export const ContactListFilterSummary = () => {
         }}
       />
 
-      {noteStatuses.map((status) => (
+      {Object.entries(WARMTH_LABELS).map(([value, label]) => (
         <ActiveFilterButton
-          key={status.value}
+          key={`warmth-${value}`}
           className="w-auto justify-between h-8"
-          label={
-            <span>
-              {status.label} <Status status={status.value} />
-            </span>
-          }
-          value={{ status: status.value }}
+          label={label}
+          value={{ warmth: value }}
         />
       ))}
-
-      {data &&
-        data.map((record) => (
-          <ActiveFilterButton
-            className="w-auto justify-between h-8"
-            key={record.id}
-            label={
-              <Badge
-                variant="secondary"
-                className="text-black text-sm md:text-xs font-normal cursor-pointer"
-                style={{
-                  backgroundColor: record?.color,
-                }}
-              >
-                {record?.name}
-              </Badge>
-            }
-            value={{ "tags@cs": `{${record.id}}` }}
-          />
-        ))}
+      {Object.entries(TRUST_LABELS).map(([value, label]) => (
+        <ActiveFilterButton
+          key={`trust-${value}`}
+          className="w-auto justify-between h-8"
+          label={label}
+          value={{ email_trust: value }}
+        />
+      ))}
+      {Object.entries(STATUS_LABELS).map(([value, label]) => (
+        <ActiveFilterButton
+          key={`status-${value}`}
+          className="w-auto justify-between h-8"
+          label={label}
+          value={{ contact_status: value }}
+        />
+      ))}
 
       <ActiveFilterButton
         className="w-auto justify-between h-8"

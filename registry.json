@@ -60,6 +60,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/today/GoToToday.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/tasks/tasksPredicate.ts",
           "type": "registry:component"
         },
@@ -793,6 +797,14 @@
         },
         {
           "path": "src/components/atomic-crm/contacts/index.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contacts/contactProfileLabels.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contacts/contactProfile.tsx",
           "type": "registry:component"
         },
         {

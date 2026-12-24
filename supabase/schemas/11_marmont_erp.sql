@@ -71,6 +71,7 @@ create table public.organisation_profiles (
   engagement text check (engagement in ('met', 'in_contact', 'planned', 'contacted')),
   report_name text,
   report_position smallint,
+  dishang text check (dishang in ('dishang', 'shared')),
   updated_at timestamp with time zone not null default now(),
   check (parent_company_id is null or parent_company_id <> company_id)
 );
@@ -92,6 +93,7 @@ create table public.contact_profiles (
   location text,
   origin text,
   field_verification jsonb not null default '{}'::jsonb,
+  email_trust text not null default 'unconfirmed' check (email_trust in ('confirmed', 'unconfirmed', 'guessed', 'none')),
   updated_at timestamp with time zone not null default now()
 );
 create index contact_profiles_status_idx on public.contact_profiles (contact_status);
@@ -438,6 +440,26 @@ $$;
 
 create trigger companies_add_organisation_profile after insert on public.companies
   for each row execute function public.erp_add_organisation_profile();
+
+-- Every new contact gets a profile, like every new company
+create or replace function public.erp_add_contact_profile()
+returns trigger
+language plpgsql
+set search_path to ''
+as $$
+begin
+  insert into public.contact_profiles (contact_id, email_trust)
+  values (
+    new.id,
+    case when new.email_jsonb is null or jsonb_array_length(new.email_jsonb) = 0 then 'none' else 'unconfirmed' end
+  )
+  on conflict (contact_id) do nothing;
+  return new;
+end;
+$$;
+
+create trigger contacts_add_contact_profile after insert on public.contacts
+  for each row execute function public.erp_add_contact_profile();
 
 -- updated_at maintenance
 create trigger rule_settings_touch before update on public.rule_settings for each row execute function public.erp_touch_updated_at();

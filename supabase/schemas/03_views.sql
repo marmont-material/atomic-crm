@@ -93,11 +93,17 @@ select
     c.tax_identifier,
     c.logo,
     count(distinct d.id) as nb_deals,
-    count(distinct co.id) as nb_contacts
+    count(distinct co.id) as nb_contacts,
+    count(distinct co.id) filter (where cp.email_trust = 'confirmed' and cp.contact_status = 'active') as nb_confirmed_contacts,
+    op.level,
+    op.company_type,
+    op.dishang
 from public.companies c
     left join public.deals d on c.id = d.company_id
     left join public.contacts co on c.id = co.company_id
-group by c.id;
+    left join public.contact_profiles cp on cp.contact_id = co.id
+    left join public.organisation_profiles op on op.company_id = c.id
+group by c.id, op.level, op.company_type, op.dishang;
 
 create or replace view public.contacts_summary with (security_invoker = on) as
 select
@@ -121,11 +127,15 @@ select
     (jsonb_path_query_array(co.email_jsonb, '$[*]."email"'))::text as email_fts,
     (jsonb_path_query_array(co.phone_jsonb, '$[*]."number"'))::text as phone_fts,
     c.name as company_name,
-    count(distinct t.id) filter (where t.done_date is null) as nb_tasks
+    count(distinct t.id) filter (where t.done_date is null) as nb_tasks,
+    cp.warmth,
+    cp.contact_status,
+    cp.email_trust
 from public.contacts co
     left join public.tasks t on co.id = t.contact_id
     left join public.companies c on co.company_id = c.id
-group by co.id, c.name;
+    left join public.contact_profiles cp on cp.contact_id = co.id
+group by co.id, c.name, cp.warmth, cp.contact_status, cp.email_trust;
 
 create or replace view public.init_state with (security_invoker = off) as
 select count(sub.id) as is_initialized

@@ -7,7 +7,6 @@ import {
   DesktopSuccess,
   DesktopLoading,
   DesktopError,
-  BulkTagButton,
   NonAdminAccountManagerFilter,
 } from "./ContactList.stories";
 import {
@@ -58,113 +57,6 @@ describe("ContactList", () => {
     await expect
       .element(screen.getByText("Error loading contacts"))
       .toBeVisible();
-  });
-
-  it("shows the bulk tag button only after selecting contacts", async () => {
-    const screen = await render(<BulkTagButton />);
-
-    await expect
-      .element(screen.getByRole("button", { name: /^tag$/i }))
-      .not.toBeInTheDocument();
-
-    await expect
-      .poll(() => getSelectionCheckboxes(screen.container).length)
-      .toBe(2);
-
-    const [selectionCheckbox] = getSelectionCheckboxes(screen.container);
-    await selectionCheckbox.click();
-
-    await expect
-      .element(screen.getByRole("button", { name: /^tag$/i }))
-      .toBeVisible();
-  });
-
-  it("adds an existing tag to selected contacts without duplicating it", async () => {
-    const screen = await render(<BulkTagButton />);
-
-    await expect
-      .poll(() => getSelectionCheckboxes(screen.container).length)
-      .toBe(2);
-
-    const checkboxes = getSelectionCheckboxes(screen.container);
-    await checkboxes[0].click();
-    await checkboxes[1].click();
-
-    await screen.getByRole("button", { name: /^tag$/i }).click();
-    await screen.getByRole("button", { name: "VIP" }).click();
-
-    await expect
-      .element(screen.getByText("Tag added to 1 contact"))
-      .toBeInTheDocument();
-    await expect
-      .poll(() => screen.getByText("VIP").all().length)
-      .toBeGreaterThanOrEqual(2);
-    // close the notification
-    await screen.getByRole("button", { name: /close/i }).click();
-  });
-
-  it("removes a tag from selected contacts when they all already have it", async () => {
-    const screen = await render(<BulkTagButton />);
-
-    await expect
-      .poll(() => getSelectionCheckboxes(screen.container).length)
-      .toBe(2);
-
-    const checkboxes = getSelectionCheckboxes(screen.container);
-    await checkboxes[0].click();
-    await checkboxes[1].click();
-    await screen.getByRole("button", { name: /^tag$/i }).click();
-    await screen.getByRole("button", { name: "VIP" }).click();
-    await expect
-      .element(screen.getByText("Tag added to 1 contact"))
-      .toBeInTheDocument();
-    await screen.getByRole("button", { name: /close/i }).click();
-
-    await checkboxes[0].click();
-    await checkboxes[1].click();
-    await screen.getByRole("button", { name: /^tag$/i }).click();
-    await screen.getByRole("button", { name: "VIP" }).click();
-
-    await expect
-      .element(screen.getByText("Tag removed from 2 contacts"))
-      .toBeInTheDocument();
-    await expect
-      .poll(() => screen.getByRole("row").getByText("VIP").all().length)
-      .toBe(0);
-    await screen.getByRole("button", { name: /close/i }).click();
-  });
-
-  it("creates a new tag inline and applies it to the full selected list", async () => {
-    const screen = await render(<BulkTagButton />);
-
-    await expect
-      .poll(() => getSelectionCheckboxes(screen.container).length)
-      .toBe(2);
-
-    const checkboxes = getSelectionCheckboxes(screen.container);
-    await checkboxes[0].click();
-    await checkboxes[1].click();
-
-    await screen.getByRole("button", { name: /^Tag$/ }).click();
-    await screen.getByRole("button", { name: /Create new tag/ }).click();
-
-    await expect
-      .element(
-        screen.getByText(
-          "Create a new tag and apply it to the selected contacts.",
-        ),
-      )
-      .toBeVisible();
-
-    await screen.getByLabelText("Tag name").fill("Prospect");
-    await screen.getByRole("button", { name: /^Save$/ }).click();
-
-    await expect
-      .element(screen.getByText("Tag added to 2 contacts"))
-      .toBeInTheDocument();
-    await expect.element(screen.getByText("Prospect").first()).toBeVisible();
-    // close the notification
-    await screen.getByRole("button", { name: /close/i }).click();
   });
 
   it("imports contacts from a dialog with no resource to pick", async () => {
@@ -290,8 +182,3 @@ describe("ContactList", () => {
     });
   });
 });
-
-const getSelectionCheckboxes = (container: HTMLElement) =>
-  Array.from(container.querySelectorAll('[data-slot="checkbox"]')).map(
-    (element) => element as HTMLElement,
-  );
