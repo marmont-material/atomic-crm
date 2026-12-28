@@ -26,6 +26,9 @@ import { ConfirmationRequired } from "../login/ConfirmationRequired";
 import { ImportPage } from "../misc/ImportPage";
 import { OutreachPage } from "../outreach/OutreachPage";
 import { AccountsPage } from "../accounts/AccountsPage";
+import { CampaignsPage } from "../campaigns/CampaignsPage";
+import { CampaignPage } from "../campaigns/CampaignPage";
+import { LabelsPage } from "../labels/LabelsPage";
 import { TodayPage } from "../today/TodayPage";
 import { GoToToday } from "../today/GoToToday";
 import { ChangelogPage } from "../misc/ChangelogPage";
@@ -264,7 +267,10 @@ const DesktopAdmin = (
         <Route path={SettingsPage.path} element={<SettingsPage />} />
         <Route path={ImportPage.path} element={<ImportPage />} />
         <Route path={ChangelogPage.path} element={<ChangelogPage />} />
-        <Route path={OutreachPage.path} element={<OutreachPage />} />
+        <Route path={CampaignsPage.path} element={<CampaignsPage />} />
+        <Route path="/outreach/old" element={<OutreachPage />} />
+        <Route path={CampaignPage.path} element={<CampaignPage />} />
+        <Route path={LabelsPage.path} element={<LabelsPage />} />
         <Route path={AccountsPage.path} element={<AccountsPage />} />
         <Route path={TodayPage.path} element={<TodayPage />} />
       </CustomRoutes>

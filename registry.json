@@ -628,6 +628,22 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/labels/labelsApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/labels/RecordLabels.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/labels/LabelsPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/labels/LabelEditor.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/filters/FilterCategory.tsx",
           "type": "registry:component"
         },
@@ -953,6 +969,50 @@
         },
         {
           "path": "src/components/atomic-crm/companies/AutocompleteCompanyInput.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/campaigns/useCampaignData.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/campaigns/campaignsApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/campaigns/campaignLogic.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/campaigns/StepWho.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/campaigns/StepWhat.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/campaigns/StepSecondPass.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/campaigns/StepReview.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/campaigns/StepMessage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/campaigns/Step.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/campaigns/CampaignsPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/campaigns/CampaignPage.tsx",
           "type": "registry:component"
         },
         {

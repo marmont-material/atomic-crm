@@ -28,11 +28,14 @@ const Header = () => {
     currentPath = "/";
   } else if (matchPath("/contacts/*", location.pathname)) {
     currentPath = "/contacts";
-  } else if (matchPath("/companies/*", location.pathname)) {
+  } else if (
+    matchPath("/companies/*", location.pathname) ||
+    matchPath("/labels", location.pathname)
+  ) {
     currentPath = "/companies";
   } else if (matchPath("/deals/*", location.pathname)) {
     currentPath = "/deals";
-  } else if (matchPath("/outreach", location.pathname)) {
+  } else if (matchPath("/outreach/*", location.pathname)) {
     currentPath = "/outreach";
   } else if (matchPath("/today", location.pathname)) {
     currentPath = "/today";

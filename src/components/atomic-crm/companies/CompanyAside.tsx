@@ -14,6 +14,7 @@ import { SelectField } from "@/components/admin/select-field";
 
 import { formatLocalizedDate } from "../misc/RelativeDate";
 import { AsideSection } from "../misc/AsideSection";
+import { CompanyLabels } from "../labels/RecordLabels";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import type { Company } from "../types";
 import { getTranslatedCompanySizeLabel } from "./getTranslatedCompanySizeLabel";
@@ -38,6 +39,10 @@ export const CompanyAside = ({ link = "edit" }: CompanyAsideProps) => {
           <ShowButton label={translate("resources.companies.action.show")} />
         )}
       </div>
+
+      <AsideSection title="Labels">
+        <CompanyLabels />
+      </AsideSection>
 
       <CompanyInfo record={record} />
 
