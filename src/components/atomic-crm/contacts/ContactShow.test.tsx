@@ -165,11 +165,12 @@ describe("ContactShow", () => {
       </StoryWrapper>,
     );
 
-    await expect
-      .element(screen.getByRole("combobox"))
-      .toHaveTextContent("Warm");
+    // The aside also has the labels box, which is a combobox too.
+    const statusSelect = () => screen.getByRole("combobox").first();
 
-    await screen.getByRole("combobox").click();
+    await expect.element(statusSelect()).toHaveTextContent("Warm");
+
+    await statusSelect().click();
     await screen.getByRole("option", { name: /hot/i }).click();
 
     await expect
@@ -181,6 +182,6 @@ describe("ContactShow", () => {
       })
       .toBe("hot");
 
-    await expect.element(screen.getByRole("combobox")).toHaveTextContent("Hot");
+    await expect.element(statusSelect()).toHaveTextContent("Hot");
   });
 });

@@ -7,6 +7,9 @@ import { SortButton } from "@/components/admin/sort-button";
 
 import { DataImportButton } from "../dataImport/DataImportButton";
 import { TopToolbar } from "../layout/TopToolbar";
+import { Link } from "react-router";
+import { Tags } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { CompanyEmpty } from "./CompanyEmpty";
 import { CompanyListFilter } from "./CompanyListFilter";
 import { ImageList } from "./GridList";
@@ -48,6 +51,12 @@ const CompanyListActions = () => {
   const translate = useTranslate();
   return (
     <TopToolbar>
+      <Link
+        to="/labels"
+        className={buttonVariants({ variant: "outline", size: "sm" })}
+      >
+        <Tags className="h-4 w-4" /> Labels
+      </Link>
       <SortButton fields={["name", "created_at", "nb_contacts"]} />
       <DataImportButton resource="companies" />
       <ExportButton />
