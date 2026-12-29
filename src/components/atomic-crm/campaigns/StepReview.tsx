@@ -92,10 +92,41 @@ export const StepReview = ({
               draft_subject: fillDraft(campaign.base_subject!, person, brand),
               draft_body: fillDraft(campaign.base_body!, person, brand),
               draft_status: "written",
+              hand_edited: false,
             });
           }),
         ),
       `${noDraft.length} drafts filled from your base email.`,
+    );
+  };
+
+  const updatable = chosen.filter(
+    (r) => r.draft_status === "written" && !r.hand_edited,
+  );
+  const skipped = chosen.filter(
+    (r) => r.draft_status === "written" && r.hand_edited,
+  ).length;
+
+  const updateFromBase = () => {
+    if (!campaign.base_subject || !campaign.base_body) {
+      setMessage("Write the base email in step 4 first");
+      return;
+    }
+    return run(
+      () =>
+        Promise.all(
+          updatable.map((r) => {
+            const person = people.get(r.contact_id);
+            if (!person) return Promise.resolve();
+            const brand = brandName(r.company_id);
+            return updateRecipient(r.id, {
+              draft_subject: fillDraft(campaign.base_subject!, person, brand),
+              draft_body: fillDraft(campaign.base_body!, person, brand),
+            });
+          }),
+        ),
+      `${updatable.length} drafts updated from your base email.` +
+        (skipped > 0 ? ` ${skipped} you edited by hand were left alone.` : ""),
     );
   };
 
@@ -144,6 +175,14 @@ export const StepReview = ({
           disabled={noDraft.length === 0}
         >
           Fill from base email ({noDraft.length})
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={updateFromBase}
+          disabled={updatable.length === 0}
+        >
+          Update from base email ({updatable.length})
         </Button>
         <Button size="sm" onClick={askClaude} disabled={noDraft.length === 0}>
           Ask Claude to write ({noDraft.length})
@@ -224,6 +263,9 @@ const RecipientRow = ({
             {PASS[r.pass] && ` · ${PASS[r.pass]}`}
           </div>
         </div>
+        {r.hand_edited && (
+          <span className="text-xs text-muted-foreground">Edited by you</span>
+        )}
         <span className={"rounded-full px-2 py-0.5 text-xs " + status.tone}>
           {status.text}
         </span>
@@ -253,6 +295,7 @@ const RecipientRow = ({
                     updateRecipient(r.id, {
                       draft_subject: subject,
                       draft_body: body,
+                      hand_edited: true,
                       draft_status:
                         r.draft_status === "none" ||
                         r.draft_status === "requested"

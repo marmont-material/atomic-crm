@@ -58,6 +58,7 @@ create table public.campaign_recipients (
     check (draft_status in ('none', 'requested', 'written', 'in_gmail', 'sent', 'replied')),
   draft_subject text,
   draft_body text,
+  hand_edited boolean not null default false,
   updated_at timestamp with time zone not null default now(),
   unique (initiative_id, contact_id)
 );

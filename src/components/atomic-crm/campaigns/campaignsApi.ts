@@ -26,6 +26,7 @@ export type Recipient = {
     "none" | "requested" | "written" | "in_gmail" | "sent" | "replied";
   draft_subject: string | null;
   draft_body: string | null;
+  hand_edited: boolean;
 };
 
 export type NewRecipient = Pick<
