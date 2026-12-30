@@ -6,7 +6,7 @@ import {
   type DragEvent,
 } from "react";
 import { Link } from "react-router";
-import { History, LayoutGrid, List, Plus } from "lucide-react";
+import { ExternalLink, History, LayoutGrid, List, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -15,6 +15,7 @@ import {
 } from "../campaigns/useCampaignData";
 import { TYPE_LABELS, personLevel } from "../campaigns/campaignLogic";
 import { LevelBadge } from "../levels/LevelBadge";
+import { peopleToChange, setPeopleLevel } from "../levels/setBrandLevel";
 import {
   LEVELS,
   LEVEL_HINTS,
@@ -23,14 +24,15 @@ import {
   type Level,
   type LevelState,
 } from "../levels/levels";
-import { OpportunityEditor } from "./OpportunityEditor";
+import { ProgrammeEditor } from "./ProgrammeEditor";
 import {
-  isOverdue,
-  loadOpportunities,
+  isLate,
+  loadProgrammes,
   loadStages,
-  needsNextStep,
-  updateCard,
-  type Opportunity,
+  programmeNext,
+  programmeStage,
+  updateLine,
+  type Programme,
   type Stage,
 } from "./opportunities";
 
@@ -95,7 +97,7 @@ export const PipelinePage = () => {
   const [view, setView] = useState<View>(() =>
     readStored("pipeline.view", "board", ["board", "list"]),
   );
-  const { data, error: dataError } = useCampaignData();
+  const { data, error: dataError, reload } = useCampaignData();
 
   return (
     <div className="space-y-4 p-4">
@@ -134,7 +136,7 @@ export const PipelinePage = () => {
         <OrdersPipeline data={data} view={view} />
       )}
       {data && pipeline === "engagement" && (
-        <EngagementPipeline data={data} view={view} />
+        <EngagementPipeline data={data} view={view} onChanged={reload} />
       )}
     </div>
   );
@@ -145,19 +147,19 @@ const formatDate = (d: string) =>
 
 const OrdersPipeline = ({ data, view }: { data: CampaignData; view: View }) => {
   const [stages, setStages] = useState<Stage[]>([]);
-  const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
+  const [programmes, setProgrammes] = useState<Programme[]>([]);
   const [supplier, setSupplier] = useState("");
   const [search, setSearch] = useState("");
   const [showClosed, setShowClosed] = useState(false);
-  const [editing, setEditing] = useState<Opportunity | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
 
   const reload = useCallback(async () => {
     try {
-      const [s, o] = await Promise.all([loadStages(), loadOpportunities()]);
+      const [s, p] = await Promise.all([loadStages(), loadProgrammes()]);
       setStages(s);
-      setOpportunities(o);
+      setProgrammes(p);
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load");
@@ -168,25 +170,40 @@ const OrdersPipeline = ({ data, view }: { data: CampaignData; view: View }) => {
     reload();
   }, [reload]);
 
-  const visible = opportunities.filter(
-    (o) =>
-      (!supplier || String(o.supplier_id ?? "none") === supplier) &&
+  const closed = (p: Programme) =>
+    p.status !== "open" || programmeStage(p, stages) === "dropped";
+  const visible = programmes.filter(
+    (p) =>
+      (showClosed || !closed(p)) &&
+      (!supplier ||
+        (supplier === "none"
+          ? p.lines.every((l) => !l.supplier_id)
+          : p.lines.some((l) => String(l.supplier_id) === supplier))) &&
       (!search ||
-        `${o.company_name} ${o.what}`
+        `${p.company_name} ${p.for_company_name ?? ""} ${p.name} ${p.lines.map((l) => l.what).join(" ")}`
           .toLowerCase()
           .includes(search.toLowerCase())),
   );
   const columns = stages.filter((s) => showClosed || s.code !== "dropped");
+  const editing = programmes.find((p) => p.id === editingId) ?? null;
 
-  const move = async (id: number, stage: string) => {
-    setOpportunities((list) =>
-      list.map((o) => (o.id === id ? { ...o, stage_code: stage } : o)),
-    );
+  // A card can be dragged when it has one live line: the stage belongs to it.
+  const move = async (programmeId: number, stage: string) => {
+    const p = programmes.find((x) => x.id === programmeId);
+    const live = p?.lines.filter((l) => l.stage_code !== "dropped") ?? [];
+    if (!p || live.length !== 1) {
+      setError(
+        live.length > 1
+          ? "This opportunity has several lines: open it and set each line's stage."
+          : "Add a line first: the stage belongs to a fabric or product.",
+      );
+      return;
+    }
     try {
-      await updateCard(id, { stage_code: stage });
+      await updateLine(live[0], { stage_code: stage });
+      await reload();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not move the card");
-      reload();
     }
   };
 
@@ -212,8 +229,8 @@ const OrdersPipeline = ({ data, view }: { data: CampaignData; view: View }) => {
         </select>
         <Input
           aria-label="Search"
-          placeholder="Search brand or product"
-          className="h-9 w-56"
+          placeholder="Search brand, opportunity or fabric"
+          className="h-9 w-64"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -223,13 +240,13 @@ const OrdersPipeline = ({ data, view }: { data: CampaignData; view: View }) => {
             checked={showClosed}
             onChange={() => setShowClosed(!showClosed)}
           />
-          Show dropped
+          Show closed and dropped
         </label>
       </div>
       <p aria-live="polite" className="text-sm text-red-600">
         {error}
       </p>
-      {opportunities.length === 0 && !error && (
+      {programmes.length === 0 && !error && (
         <div className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">
           No opportunities yet. Add the first one with "New opportunity", or
           from a company page.
@@ -239,7 +256,9 @@ const OrdersPipeline = ({ data, view }: { data: CampaignData; view: View }) => {
       {view === "board" ? (
         <div className="flex gap-3 overflow-x-auto pb-2">
           {columns.map((stage) => {
-            const cards = visible.filter((o) => o.stage_code === stage.code);
+            const cards = visible.filter(
+              (p) => programmeStage(p, stages) === stage.code,
+            );
             return (
               <div
                 key={stage.code}
@@ -254,12 +273,12 @@ const OrdersPipeline = ({ data, view }: { data: CampaignData; view: View }) => {
                   {stage.label}
                   <span className="text-muted-foreground">{cards.length}</span>
                 </div>
-                {cards.map((o) => (
-                  <OpportunityCard
-                    key={o.id}
-                    o={o}
+                {cards.map((p) => (
+                  <ProgrammeCard
+                    key={p.id}
+                    p={p}
                     stages={stages}
-                    onOpen={() => setEditing(o)}
+                    onOpen={() => setEditingId(p.id)}
                   />
                 ))}
               </div>
@@ -271,9 +290,9 @@ const OrdersPipeline = ({ data, view }: { data: CampaignData; view: View }) => {
           <table className="w-full text-sm">
             <thead className="bg-muted text-left text-muted-foreground">
               <tr>
-                <th className="p-2">Brand</th>
-                <th className="p-2">What</th>
-                <th className="p-2">Supplier</th>
+                <th className="p-2">Buyer</th>
+                <th className="p-2">Opportunity</th>
+                <th className="p-2">Lines</th>
                 <th className="p-2">Stage</th>
                 <th className="p-2">Next step</th>
                 <th className="p-2">By</th>
@@ -281,32 +300,51 @@ const OrdersPipeline = ({ data, view }: { data: CampaignData; view: View }) => {
             </thead>
             <tbody className="divide-y">
               {visible
-                .filter((o) => showClosed || o.stage_code !== "dropped")
+                .map((p) => ({ p, next: programmeNext(p) }))
                 .sort((a, b) =>
-                  (a.next_due ?? "9999").localeCompare(b.next_due ?? "9999"),
+                  (a.next.due ?? "9999").localeCompare(b.next.due ?? "9999"),
                 )
-                .map((o) => (
+                .map(({ p, next }) => (
                   <tr
-                    key={o.id}
+                    key={p.id}
                     className="cursor-pointer hover:bg-muted"
-                    onClick={() => setEditing(o)}
+                    onClick={() => setEditingId(p.id)}
                   >
-                    <td className="p-2 font-medium">{o.company_name}</td>
-                    <td className="p-2">{o.what}</td>
-                    <td className="p-2">{o.supplier_name ?? "None yet"}</td>
+                    <td className="p-2 font-medium">
+                      {p.company_name}
+                      {p.for_company_name && (
+                        <span className="text-muted-foreground">
+                          {" "}
+                          for {p.for_company_name}
+                        </span>
+                      )}
+                    </td>
+                    <td className="p-2">{p.name}</td>
                     <td className="p-2">
-                      {stages.find((s) => s.code === o.stage_code)?.label ??
-                        o.stage_code}
+                      {p.lines
+                        .map(
+                          (l) =>
+                            `${l.what}${l.supplier_name ? ` (${l.supplier_name})` : ""}`,
+                        )
+                        .join(", ")}
                     </td>
                     <td className="p-2">
-                      {o.next_step ?? (
+                      {
+                        stages.find((s) => s.code === programmeStage(p, stages))
+                          ?.label
+                      }
+                    </td>
+                    <td className="p-2">
+                      {next.step ?? (
                         <span className="text-amber-700">No next step</span>
                       )}
                     </td>
                     <td
-                      className={"p-2 " + (isOverdue(o) ? "text-red-600" : "")}
+                      className={
+                        "p-2 " + (isLate(next.due) ? "text-red-600" : "")
+                      }
                     >
-                      {o.next_due ? formatDate(o.next_due) : ""}
+                      {next.due ? formatDate(next.due) : ""}
                     </td>
                   </tr>
                 ))}
@@ -315,63 +353,93 @@ const OrdersPipeline = ({ data, view }: { data: CampaignData; view: View }) => {
         </div>
       )}
 
-      <OpportunityEditor
+      <ProgrammeEditor
         open={creating || !!editing}
-        opportunity={editing}
+        programme={editing}
         data={data}
         stages={stages}
         onClose={() => {
           setCreating(false);
-          setEditing(null);
+          setEditingId(null);
         }}
-        onSaved={reload}
+        onSaved={async (createdId) => {
+          await reload();
+          if (createdId) {
+            setCreating(false);
+            setEditingId(createdId);
+          }
+        }}
       />
     </div>
   );
 };
 
-const OpportunityCard = ({
-  o,
+const ProgrammeCard = ({
+  p,
   stages,
   onOpen,
 }: {
-  o: Opportunity;
+  p: Programme;
   stages: Stage[];
   onOpen: () => void;
-}) => (
-  <button
-    type="button"
-    draggable
-    onDragStart={(e) => e.dataTransfer.setData("text/plain", String(o.id))}
-    onClick={onOpen}
-    className="space-y-1 rounded-lg border bg-background p-3 text-left text-sm shadow-xs hover:border-sky-600"
-  >
-    <div className="font-medium">{o.company_name}</div>
-    <div>{o.what}</div>
-    <div className="text-xs text-muted-foreground">
-      {o.supplier_name ??
-        (o.kind === "sourcing_request"
-          ? "Sourcing request"
-          : "No supplier yet")}
-      {o.season ? ` · ${o.season}` : ""}
-      {o.contacts.length ? ` · ${o.contacts.length} people` : ""}
-    </div>
-    {needsNextStep(o, stages) ? (
-      <div className="text-xs text-amber-700 dark:text-amber-300">
-        No next step
+}) => {
+  const next = programmeNext(p);
+  const live = p.lines.filter((l) => l.stage_code !== "dropped");
+  return (
+    <button
+      type="button"
+      draggable
+      onDragStart={(e) => e.dataTransfer.setData("text/plain", String(p.id))}
+      onClick={onOpen}
+      className="space-y-1 rounded-lg border bg-background p-3 text-left text-sm shadow-xs hover:border-sky-600"
+    >
+      <div className="flex items-center gap-1 font-medium">
+        {p.company_name}
+        {p.external_link && (
+          <ExternalLink
+            className="h-3 w-3 text-muted-foreground"
+            aria-label="Also tracked elsewhere"
+          />
+        )}
       </div>
-    ) : o.next_step ? (
-      <div
-        className={
-          "text-xs " + (isOverdue(o) ? "text-red-600" : "text-muted-foreground")
-        }
-      >
-        {o.next_step}
-        {o.next_due && ` · ${formatDate(o.next_due)}`}
-      </div>
-    ) : null}
-  </button>
-);
+      {p.for_company_name && (
+        <div className="text-xs text-muted-foreground">
+          for {p.for_company_name}
+        </div>
+      )}
+      <div>{p.name}</div>
+      {live.length > 0 && (
+        <ul className="space-y-0.5 text-xs text-muted-foreground">
+          {live.slice(0, 4).map((l) => (
+            <li key={l.id}>
+              {l.what}
+              {l.supplier_name ? ` · ${l.supplier_name}` : ""}
+              {live.length > 1
+                ? ` · ${stages.find((s) => s.code === l.stage_code)?.label ?? ""}`
+                : ""}
+            </li>
+          ))}
+          {live.length > 4 && <li>and {live.length - 4} more</li>}
+        </ul>
+      )}
+      {next.step ? (
+        <div
+          className={
+            "text-xs " +
+            (isLate(next.due) ? "text-red-600" : "text-muted-foreground")
+          }
+        >
+          {next.step}
+          {next.due && ` · ${formatDate(next.due)}`}
+        </div>
+      ) : (
+        <div className="text-xs text-amber-700 dark:text-amber-300">
+          No next step
+        </div>
+      )}
+    </button>
+  );
+};
 
 type BrandRow = {
   id: number;
@@ -386,10 +454,36 @@ type BrandRow = {
 const EngagementPipeline = ({
   data,
   view,
+  onChanged,
 }: {
   data: CampaignData;
   view: View;
+  onChanged: () => void;
 }) => {
+  const [moveError, setMoveError] = useState("");
+  const moveBrand = async (companyId: number, level: Level) => {
+    const today = new Date();
+    const people = data.people
+      .filter(
+        (p) =>
+          p.company_id === companyId && (!p.status || p.status === "active"),
+      )
+      .map((p) => ({
+        id: p.id,
+        level: personLevel(p, data.staleMonths, today).level,
+      }));
+    if (people.length === 0) {
+      setMoveError("This brand has no contacts yet: add someone first.");
+      return;
+    }
+    try {
+      await setPeopleLevel(peopleToChange(people, level), level);
+      setMoveError("");
+      onChanged();
+    } catch (e) {
+      setMoveError(e instanceof Error ? e.message : "Could not move the brand");
+    }
+  };
   const [types, setTypes] = useState<string[]>(["brand"]);
   const [country, setCountry] = useState("");
   const [search, setSearch] = useState("");
@@ -439,10 +533,13 @@ const EngagementPipeline = ({
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
-        Each brand sits at the level of its warmest person. Change a person's
-        level on their contact page.
+        Each brand sits at the level of its warmest person. Drag a brand to
+        another level, or change one person on their contact page.
         <History className="mx-1 inline h-3 w-3" />
         marks brands that were engaged but have gone quiet.
+      </p>
+      <p aria-live="polite" className="text-sm text-red-600">
+        {moveError}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         {typeOptions.map(([value, text]) => (
@@ -497,6 +594,11 @@ const EngagementPipeline = ({
               <div
                 key={level}
                 className="flex min-w-0 flex-col gap-2 rounded-xl bg-muted p-2"
+                onDragOver={(e: DragEvent) => e.preventDefault()}
+                onDrop={(e: DragEvent) => {
+                  const id = Number(e.dataTransfer.getData("text/plain"));
+                  if (id) moveBrand(id, level);
+                }}
               >
                 <div className="px-1">
                   <div className="flex items-center justify-between text-sm font-medium">
@@ -514,6 +616,10 @@ const EngagementPipeline = ({
                     <Link
                       key={r.id}
                       to={`/companies/${r.id}/show`}
+                      draggable
+                      onDragStart={(e) =>
+                        e.dataTransfer.setData("text/plain", String(r.id))
+                      }
                       className="rounded-lg border bg-background p-2 text-sm hover:border-sky-600"
                     >
                       <div className="flex items-center gap-1 font-medium">

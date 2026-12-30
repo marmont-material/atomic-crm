@@ -168,6 +168,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/suppliers/SupplierCompanyLink.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/simple-list/SimpleListLoading.tsx",
           "type": "registry:component"
         },
@@ -412,11 +416,11 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/pipeline/PipelinePage.tsx",
+          "path": "src/components/atomic-crm/pipeline/ProgrammeEditor.tsx",
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/pipeline/OpportunityEditor.tsx",
+          "path": "src/components/atomic-crm/pipeline/PipelinePage.tsx",
           "type": "registry:component"
         },
         {
@@ -617,6 +621,10 @@
         },
         {
           "path": "src/components/atomic-crm/levels/useStaleMonths.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/levels/setBrandLevel.ts",
           "type": "registry:component"
         },
         {
@@ -965,6 +973,10 @@
         },
         {
           "path": "src/components/atomic-crm/companies/getTranslatedCompanySizeLabel.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/companies/LogBox.tsx",
           "type": "registry:component"
         },
         {

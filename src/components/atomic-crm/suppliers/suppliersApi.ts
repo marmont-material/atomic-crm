@@ -10,6 +10,7 @@ export type Supplier = {
   products: string | null;
   notes: string | null;
   active: boolean;
+  company_id: number | null;
 };
 
 export type SupplierRule = {
@@ -47,7 +48,7 @@ const check = <T>(result: {
 };
 
 const COLUMNS =
-  "id,name,supplier_type,principal,territories,markets,products,notes,active";
+  "id,name,supplier_type,principal,territories,markets,products,notes,active,company_id";
 
 export const listSuppliers = async (): Promise<Supplier[]> =>
   check(

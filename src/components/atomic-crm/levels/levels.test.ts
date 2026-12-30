@@ -48,3 +48,24 @@ describe("brandLevel", () => {
     expect(brandLevel([]).level).toBe("blind");
   });
 });
+
+import { peopleToChange } from "./setBrandLevel";
+
+describe("peopleToChange", () => {
+  const people = [
+    { id: 1, level: "lead" as const },
+    { id: 2, level: "qualified" as const },
+  ];
+
+  it("moves the brand's warmest person up when the brand is dragged up", () => {
+    expect(peopleToChange(people, "engaged")).toEqual([2]);
+  });
+
+  it("brings everyone above the new level down when the brand is dragged down", () => {
+    expect(peopleToChange(people, "blind")).toEqual([1, 2]);
+  });
+
+  it("changes nobody at a brand with no contacts", () => {
+    expect(peopleToChange([], "engaged")).toEqual([]);
+  });
+});
