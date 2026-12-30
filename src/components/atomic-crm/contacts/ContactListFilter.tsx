@@ -1,14 +1,11 @@
 import { endOfYesterday, startOfMonth, startOfWeek, subMonths } from "date-fns";
-import { CheckSquare, Clock, Mail, Tag, TrendingUp, Users } from "lucide-react";
+import { CheckSquare, Clock, Tag, TrendingUp, Users } from "lucide-react";
 import { useGetIdentity, useListContext, useTranslate } from "ra-core";
 import { ToggleFilterButton } from "@/components/admin/toggle-filter-button";
 
 import { FilterCategory } from "../filters/FilterCategory";
-import {
-  STATUS_LABELS,
-  TRUST_LABELS,
-  WARMTH_LABELS,
-} from "./contactProfileLabels";
+import { LEVELS, LEVEL_LABELS } from "../levels/levels";
+import { STATUS_LABELS } from "./contactProfileLabels";
 import { ResponsiveFilters } from "../misc/ResponsiveFilters";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ActiveFilterButton } from "../misc/ActiveFilterButton";
@@ -82,26 +79,13 @@ export const ContactListFilter = () => {
         />
       </FilterCategory>
 
-      <FilterCategory label="Warmth" icon={<TrendingUp />}>
-        {Object.entries(WARMTH_LABELS).map(([value, label]) => (
+      <FilterCategory label="Level" icon={<TrendingUp />}>
+        {LEVELS.map((value) => (
           <ToggleFilterButton
             key={value}
-            className="w-auto md:w-full justify-between h-10 md:h-8"
-            label={label}
-            value={{ warmth: value }}
-            size={isMobile ? "lg" : undefined}
-          />
-        ))}
-      </FilterCategory>
-
-      <FilterCategory label="Email" icon={<Mail />}>
-        {Object.entries(TRUST_LABELS).map(([value, label]) => (
-          <ToggleFilterButton
-            key={value}
-            className="w-auto md:w-full justify-between h-10 md:h-8"
-            label={label}
-            value={{ email_trust: value }}
-            size={isMobile ? "lg" : undefined}
+            className="w-full justify-between"
+            label={LEVEL_LABELS[value]}
+            value={{ level: value }}
           />
         ))}
       </FilterCategory>
@@ -203,20 +187,12 @@ export const ContactListFilterSummary = () => {
         }}
       />
 
-      {Object.entries(WARMTH_LABELS).map(([value, label]) => (
+      {LEVELS.map((value) => (
         <ActiveFilterButton
-          key={`warmth-${value}`}
+          key={`level-${value}`}
           className="w-auto justify-between h-8"
-          label={label}
-          value={{ warmth: value }}
-        />
-      ))}
-      {Object.entries(TRUST_LABELS).map(([value, label]) => (
-        <ActiveFilterButton
-          key={`trust-${value}`}
-          className="w-auto justify-between h-8"
-          label={label}
-          value={{ email_trust: value }}
+          label={LEVEL_LABELS[value]}
+          value={{ level: value }}
         />
       ))}
       {Object.entries(STATUS_LABELS).map(([value, label]) => (

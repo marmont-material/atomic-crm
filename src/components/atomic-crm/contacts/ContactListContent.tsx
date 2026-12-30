@@ -153,9 +153,9 @@ const ContactItemContent = ({
                 : ""}
               &nbsp;&nbsp;
               <ContactBadges
-                warmth={contact.warmth}
+                level={contact.level}
+                lastReplyAt={contact.last_reply_at}
                 contactStatus={contact.contact_status}
-                emailTrust={contact.email_trust}
               />
             </div>
           ) : null}
@@ -264,9 +264,9 @@ const ContactItemContentMobile = ({ contact }: { contact: Contact }) => {
               <RecordRepresentation />
             </div>
             <ContactBadges
-              warmth={contact.warmth}
+              level={contact.level}
+              lastReplyAt={contact.last_reply_at}
               contactStatus={contact.contact_status}
-              emailTrust={contact.email_trust}
             />
           </div>
           <div className="text-sm text-muted-foreground">

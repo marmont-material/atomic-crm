@@ -37,6 +37,10 @@ const Header = () => {
     currentPath = "/deals";
   } else if (matchPath("/outreach/*", location.pathname)) {
     currentPath = "/outreach";
+  } else if (matchPath("/pipeline", location.pathname)) {
+    currentPath = "/pipeline";
+  } else if (matchPath("/suppliers/*", location.pathname)) {
+    currentPath = "/suppliers";
   } else if (matchPath("/today", location.pathname)) {
     currentPath = "/today";
   } else if (matchPath("/accounts", location.pathname)) {
@@ -75,6 +79,11 @@ const Header = () => {
                     isActive={currentPath === "/today"}
                   />
                   <NavigationTab
+                    label="Pipeline"
+                    to="/pipeline"
+                    isActive={currentPath === "/pipeline"}
+                  />
+                  <NavigationTab
                     label={translate("resources.contacts.name", {
                       smart_count: 2,
                     })}
@@ -92,6 +101,11 @@ const Header = () => {
                     label="Outreach"
                     to="/outreach"
                     isActive={currentPath === "/outreach"}
+                  />
+                  <NavigationTab
+                    label="Suppliers"
+                    to="/suppliers"
+                    isActive={currentPath === "/suppliers"}
                   />
                 </nav>
               </div>

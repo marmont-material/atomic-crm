@@ -170,7 +170,13 @@ describe("buildTrackerRows", () => {
       sort_order: 4,
       active: true,
     },
-    { id: 20, name: "Reseda", principal: null, sort_order: null, active: true },
+    {
+      id: 20,
+      name: "Supplier R",
+      principal: null,
+      sort_order: null,
+      active: true,
+    },
   ];
 
   it("lists Weichert suppliers in tracker order and marks group ringfences DIRECT", () => {

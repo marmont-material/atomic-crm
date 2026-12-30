@@ -7,33 +7,55 @@ import {
   morePeople,
   pickMainPeople,
   similarBrands,
+  brandsWithLiveContact,
   type Audience,
   type Verdict,
 } from "./campaignLogic";
+import { buildRuleMap } from "./supplierRules";
 import { addRecipients, type Recipient } from "./campaignsApi";
 import type { CampaignData } from "./useCampaignData";
 
 interface StepSecondPassProps {
   campaignId: number;
+  supplierId: number | null;
   data: CampaignData;
   audience: Audience;
   recipients: Recipient[];
   onSaved: () => void;
 }
 
-type Offer = { verdict: Verdict; pass: "more_people" | "similar"; why: string };
+type Offer = {
+  verdict: Verdict;
+  pass: "more_people" | "similar";
+  why: string;
+  defaultOn: boolean;
+};
 
 // Second pass: once the main list is set, offer more people at those brands
-// and similar brands. All start ticked; untick what you don't want.
+// and similar brands. Most start ticked; colleagues at brands where someone is
+// already engaged start unticked, so you go lighter on them.
 export const StepSecondPass = ({
   campaignId,
+  supplierId,
   data,
   audience,
   recipients,
   onSaved,
 }: StepSecondPassProps) => {
-  const [unticked, setUnticked] = useState<Set<number>>(new Set());
+  const [choices, setChoices] = useState<Map<number, boolean>>(new Map());
   const [message, setMessage] = useState("");
+  const supplier = data.suppliers.find((s) => s.id === supplierId);
+  const ruleMap = useMemo(
+    () => buildRuleMap(data.companies, data.rules, supplier),
+    [data, supplier],
+  );
+  const isOn = (o: Offer) => choices.get(o.verdict.person.id) ?? o.defaultOn;
+  const setOn = (list: Offer[], on: boolean) =>
+    setChoices((c) => {
+      const next = new Map(c);
+      for (const o of list) next.set(o.verdict.person.id, on);
+      return next;
+    });
 
   const offers = useMemo<Offer[]>(() => {
     const today = new Date();
@@ -45,7 +67,8 @@ export const StepSecondPass = ({
       ...DEFAULT_AUDIENCE,
       cut_dishang: audience.cut_dishang,
       cut_recent: audience.cut_recent,
-      cut_warm: audience.cut_warm,
+      cut_on_hold: audience.cut_on_hold,
+      levels: audience.levels,
     };
     const verdicts = judgePeople(
       data.people,
@@ -53,12 +76,20 @@ export const StepSecondPass = ({
       cutsOnly,
       data.recentDays,
       today,
+      { staleMonths: data.staleMonths, rules: ruleMap },
     );
-    const more: Offer[] = morePeople(verdicts, inList).map((verdict) => ({
-      verdict,
-      pass: "more_people",
-      why: "Also at this brand",
-    }));
+    const live = brandsWithLiveContact(data.people, data.staleMonths, today);
+    const more: Offer[] = morePeople(verdicts, inList).map((verdict) => {
+      const hasLive = live.has(verdict.person.company_id ?? -1);
+      return {
+        verdict,
+        pass: "more_people",
+        why: hasLive
+          ? "Brand has a live contact: go lighter"
+          : "Also at this brand",
+        defaultOn: !hasLive,
+      };
+    });
     const similar = similarBrands(data.companies, listBrands);
     const similarIds = new Set(similar.map((s) => s.company.id));
     const sharedBy = new Map(similar.map((s) => [s.company.id, s.shared]));
@@ -75,13 +106,14 @@ export const StepSecondPass = ({
       verdict,
       pass: "similar",
       why: `Shares ${(sharedBy.get(verdict.person.company_id!) ?? []).map(nameOf).join(", ")}`,
+      defaultOn: true,
     }));
     return [...more, ...similarOffers].filter(
       (o) => !inList.has(o.verdict.person.id),
     );
-  }, [data, audience, recipients]);
+  }, [data, audience, recipients, ruleMap]);
 
-  const ticked = offers.filter((o) => !unticked.has(o.verdict.person.id));
+  const ticked = offers.filter(isOn);
   const brandName = (id: number | null) =>
     (id && data.companies.get(id)?.name) || "No company";
 
@@ -97,22 +129,14 @@ export const StepSecondPass = ({
         })),
       );
       setMessage(`Added ${ticked.length}.`);
-      setUnticked(new Set());
+      setChoices(new Map());
       onSaved();
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Could not add");
     }
   };
 
-  const setTickedAll = (list: Offer[], on: boolean) =>
-    setUnticked((s) => {
-      const next = new Set(s);
-      for (const o of list) {
-        if (on) next.delete(o.verdict.person.id);
-        else next.add(o.verdict.person.id);
-      }
-      return next;
-    });
+  const setTickedAll = setOn;
 
   const section = (pass: Offer["pass"], title: string, empty: string) => {
     const list = offers.filter((o) => o.pass === pass);
@@ -158,16 +182,8 @@ export const StepSecondPass = ({
               <input
                 type="checkbox"
                 className="mt-1"
-                checked={!unticked.has(o.verdict.person.id)}
-                onChange={() =>
-                  setUnticked((s) => {
-                    const next = new Set(s);
-                    if (next.has(o.verdict.person.id))
-                      next.delete(o.verdict.person.id);
-                    else next.add(o.verdict.person.id);
-                    return next;
-                  })
-                }
+                checked={isOn(o)}
+                onChange={() => setOn([o], !isOn(o))}
               />
               <div className="min-w-0 flex-1">
                 <div className="font-medium">

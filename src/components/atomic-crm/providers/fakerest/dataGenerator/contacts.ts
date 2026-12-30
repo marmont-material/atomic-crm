@@ -97,6 +97,12 @@ export const generateContacts = (db: Db, size = 500): Required<Contact>[] => {
       nb_tasks: 0,
       linkedin_url: null,
       warmth: "blind",
+      level: "lead",
+      last_reply_at: null,
+      job_function: null,
+      department: null,
+      seniority: null,
+      location: null,
       contact_status: "active",
       email_trust: "unconfirmed",
     };

@@ -1,43 +1,27 @@
-// Warmth, contact status and how far an email address can be trusted:
-// the fields that replace the old tags and hot/warm/cold labels.
+// What shows next to a contact: their relationship level, or why they
+// can't be emailed (left, bounced, do not email, personal address held).
 import { cn } from "@/lib/utils";
-import {
-  STATUS_LABELS,
-  TRUST_LABELS,
-  WARMTH_LABELS,
-} from "./contactProfileLabels";
-
-const WARMTH_STYLES: Record<string, string> = {
-  close:
-    "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200",
-  warm: "bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-200",
-  blind: "bg-muted text-muted-foreground",
-};
-
-const TRUST_STYLES: Record<string, string> = {
-  confirmed:
-    "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200",
-  unconfirmed: "bg-muted text-muted-foreground",
-  guessed: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
-  none: "bg-muted text-muted-foreground",
-};
+import { LevelBadge } from "../levels/LevelBadge";
+import { useStaleMonths } from "../levels/useStaleMonths";
+import { effectiveLevel } from "../levels/levels";
+import { STATUS_LABELS } from "./contactProfileLabels";
 
 const badge = "rounded px-1.5 py-0.5 text-xs font-normal whitespace-nowrap";
 
 interface ContactBadgesProps {
-  warmth?: string | null;
+  level?: string | null;
+  lastReplyAt?: string | null;
   contactStatus?: string | null;
-  emailTrust?: string | null;
   className?: string;
 }
 
-// Status only shows when the person can't be emailed; otherwise warmth and trust.
 export const ContactBadges = ({
-  warmth,
+  level,
+  lastReplyAt,
   contactStatus,
-  emailTrust,
   className,
 }: ContactBadgesProps) => {
+  const staleMonths = useStaleMonths();
   if (contactStatus && contactStatus !== "active") {
     return (
       <span
@@ -51,18 +35,8 @@ export const ContactBadges = ({
       </span>
     );
   }
+  const state = effectiveLevel(level, lastReplyAt, staleMonths);
   return (
-    <span className={cn("inline-flex gap-1", className)}>
-      {warmth && (
-        <span className={cn(badge, WARMTH_STYLES[warmth])}>
-          {WARMTH_LABELS[warmth] ?? warmth}
-        </span>
-      )}
-      {emailTrust && emailTrust !== "unconfirmed" && (
-        <span className={cn(badge, TRUST_STYLES[emailTrust])}>
-          {TRUST_LABELS[emailTrust] ?? emailTrust}
-        </span>
-      )}
-    </span>
+    <LevelBadge level={state.level} stale={state.stale} className={className} />
   );
 };
