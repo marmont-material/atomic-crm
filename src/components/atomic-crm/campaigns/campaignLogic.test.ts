@@ -32,6 +32,8 @@ const person = (
   extra: Partial<CampaignPerson> = {},
 ): CampaignPerson => ({
   id,
+  level: "lead",
+  last_reply_at: null,
   name: `Person ${id}`,
   title: null,
   company_id,
@@ -78,11 +80,11 @@ describe("judgePeople", () => {
     expect(v.reasons).toEqual(["Outside United Kingdom"]);
   });
 
-  it("never lets a hand tick bring back a bounced or guessed address", () => {
+  it("never lets a hand tick bring back a bounced address or someone with no email", () => {
     const audience = { ...DEFAULT_AUDIENCE, hand_in: [1, 2] };
     const people = [
       person(1, 1, { status: "bounced" }),
-      person(2, 1, { trust: "guessed" }),
+      person(2, 1, { email: null }),
     ];
     const verdicts = judgePeople(
       people,
@@ -95,16 +97,78 @@ describe("judgePeople", () => {
     expect(verdicts.every((v) => v.locked)).toBe(true);
   });
 
-  it("lets a hand tick bring back someone cut by a switchable filter", () => {
-    const audience = { ...DEFAULT_AUDIENCE, hand_in: [1] };
+  it("includes blind contacts with guessed addresses", () => {
     const [v] = judgePeople(
-      [person(1, 1, { warmth: "warm" })],
+      [person(1, 1, { level: "blind", trust: "guessed" })],
       map([company(1)]),
-      audience,
+      DEFAULT_AUDIENCE,
       30,
       TODAY,
     );
     expect(v.in).toBe(true);
+  });
+
+  it("leaves engaged contacts out by default, and a hand tick brings one back", () => {
+    const people = [
+      person(1, 1, { level: "engaged", last_reply_at: "2026-12-01T00:00:00Z" }),
+    ];
+    const [out] = judgePeople(
+      people,
+      map([company(1)]),
+      DEFAULT_AUDIENCE,
+      30,
+      TODAY,
+    );
+    expect(out.reasons).toEqual(["Engaged"]);
+    const [back] = judgePeople(
+      people,
+      map([company(1)]),
+      { ...DEFAULT_AUDIENCE, hand_in: [1] },
+      30,
+      TODAY,
+    );
+    expect(back.in).toBe(true);
+  });
+
+  it("treats an engaged contact with no reply for 9 months as previously engaged and lets them in", () => {
+    const people = [
+      person(1, 1, { level: "engaged", last_reply_at: "2026-01-01T00:00:00Z" }),
+    ];
+    const [v] = judgePeople(
+      people,
+      map([company(1)]),
+      DEFAULT_AUDIENCE,
+      30,
+      TODAY,
+      { staleMonths: 9 },
+    );
+    expect(v.in).toBe(true);
+    expect(v.notes).toContain("Previously engaged");
+  });
+
+  it("locks out a brand ringfenced for the campaign's supplier, and holds back one on hold", () => {
+    const rules = new Map([
+      [1, { rule: "protected", supplier: "Supplier A" }],
+      [2, { rule: "restricted_pending", supplier: "Supplier A" }],
+    ]);
+    const verdicts = judgePeople(
+      [person(1, 1), person(2, 2)],
+      map([company(1), company(2)]),
+      { ...DEFAULT_AUDIENCE, hand_in: [1] },
+      30,
+      TODAY,
+      { rules },
+    );
+    expect(verdicts[0]).toMatchObject({
+      in: false,
+      locked: true,
+      reasons: ["Ringfenced for Supplier A"],
+    });
+    expect(verdicts[1]).toMatchObject({
+      in: false,
+      locked: false,
+      reasons: ["On hold for Supplier A"],
+    });
   });
 
   it("holds back someone emailed recently and keeps someone emailed long ago", () => {

@@ -148,6 +148,26 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/suppliers/useSupplierWork.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/suppliers/territory.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/suppliers/suppliersApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/suppliers/SuppliersPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/suppliers/SupplierPage.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/simple-list/SimpleListLoading.tsx",
           "type": "registry:component"
         },
@@ -388,6 +408,18 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/pipeline/opportunities.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/pipeline/PipelinePage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/pipeline/OpportunityEditor.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/outreach/useOutreachData.ts",
           "type": "registry:component"
         },
@@ -581,6 +613,18 @@
         },
         {
           "path": "src/components/atomic-crm/login/ConfirmationRequired.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/levels/useStaleMonths.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/levels/levels.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/levels/LevelBadge.tsx",
           "type": "registry:component"
         },
         {
@@ -932,6 +976,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/companies/CompanyOverview.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/companies/CompanyListFilter.tsx",
           "type": "registry:component"
         },
@@ -973,6 +1021,10 @@
         },
         {
           "path": "src/components/atomic-crm/campaigns/useCampaignData.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/campaigns/supplierRules.ts",
           "type": "registry:component"
         },
         {

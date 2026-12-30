@@ -9,6 +9,8 @@ import {
   pickMainPeople,
   type Audience,
 } from "./campaignLogic";
+import { buildRuleMap } from "./supplierRules";
+import { LEVELS, LEVEL_HINTS, LEVEL_LABELS } from "../levels/levels";
 import { saveMainList, type Recipient } from "./campaignsApi";
 import type { CampaignData } from "./useCampaignData";
 
@@ -16,11 +18,13 @@ interface ChipProps {
   on: boolean;
   onClick: () => void;
   children: string;
+  title?: string;
 }
 
-const Chip = ({ on, onClick, children }: ChipProps) => (
+const Chip = ({ on, onClick, children, title }: ChipProps) => (
   <button
     type="button"
+    title={title}
     aria-pressed={on}
     onClick={onClick}
     className={
@@ -37,6 +41,7 @@ const toggle = <T,>(list: T[], value: T) =>
 
 interface StepWhoProps {
   campaignId: number;
+  supplierId: number | null;
   data: CampaignData;
   audience: Audience;
   recipients: Recipient[];
@@ -46,6 +51,7 @@ interface StepWhoProps {
 
 export const StepWho = ({
   campaignId,
+  supplierId,
   data,
   audience,
   recipients,
@@ -53,6 +59,11 @@ export const StepWho = ({
   onSaved,
 }: StepWhoProps) => {
   const [message, setMessage] = useState("");
+  const supplier = data.suppliers.find((s) => s.id === supplierId);
+  const ruleMap = useMemo(
+    () => buildRuleMap(data.companies, data.rules, supplier),
+    [data, supplier],
+  );
   const verdicts = useMemo(
     () =>
       judgePeople(
@@ -61,8 +72,9 @@ export const StepWho = ({
         audience,
         data.recentDays,
         new Date(),
+        { staleMonths: data.staleMonths, rules: ruleMap },
       ),
-    [data, audience],
+    [data, audience, ruleMap],
   );
   const main = useMemo(
     () => pickMainPeople(verdicts, data.companies, audience),
@@ -145,6 +157,18 @@ export const StepWho = ({
             </Chip>
           ))}
         </FilterRow>
+        <FilterRow title="Level">
+          {LEVELS.map((l) => (
+            <Chip
+              key={l}
+              on={audience.levels.includes(l)}
+              onClick={() => set({ levels: toggle(audience.levels, l) })}
+              title={LEVEL_HINTS[l]}
+            >
+              {LEVEL_LABELS[l]}
+            </Chip>
+          ))}
+        </FilterRow>
         {headings.map((h) => {
           const labels = data.labels.filter(
             (l) => (l.heading_id ?? 0) === h.id,
@@ -203,14 +227,14 @@ export const StepWho = ({
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
-            checked={audience.cut_warm}
-            onChange={() => set({ cut_warm: !audience.cut_warm })}
+            checked={audience.cut_on_hold}
+            onChange={() => set({ cut_on_hold: !audience.cut_on_hold })}
           />
-          Warm or close contacts
+          Brands on hold for {supplier?.name ?? "the supplier"}
         </label>
         <div className="flex items-center gap-2 text-muted-foreground">
           <Lock className="h-3 w-3" /> Always left out: left, bounced, do not
-          email, personal addresses held, guessed or missing emails
+          email, personal addresses held, missing emails
         </div>
       </div>
 

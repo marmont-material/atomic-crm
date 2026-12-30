@@ -110,6 +110,12 @@ export type Contact = {
   company_name?: string;
   // From contact_profiles, via contacts_summary
   warmth?: "blind" | "warm" | "close" | null;
+  level?: "blind" | "lead" | "qualified" | "engaged" | null;
+  last_reply_at?: string | null;
+  job_function?: string | null;
+  department?: string | null;
+  seniority?: string | null;
+  location?: string | null;
   contact_status?: string | null;
   email_trust?: "confirmed" | "unconfirmed" | "guessed" | "none" | null;
 } & Pick<RaRecord, "id">;

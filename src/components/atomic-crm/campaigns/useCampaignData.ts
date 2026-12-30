@@ -6,6 +6,12 @@ import type {
   CampaignPerson,
   LabelLink,
 } from "./campaignLogic";
+import {
+  listRules,
+  listSuppliers,
+  type Supplier,
+  type SupplierRule,
+} from "../suppliers/suppliersApi";
 
 export type CampaignData = {
   companies: Map<number, CampaignCompany>;
@@ -14,6 +20,9 @@ export type CampaignData = {
   headings: Heading[];
   countries: string[];
   recentDays: number;
+  staleMonths: number;
+  suppliers: Supplier[];
+  rules: SupplierRule[];
 };
 
 type Row = Record<string, unknown>;
@@ -60,6 +69,8 @@ export const useCampaignData = () => {
         sends,
         rule,
         labels,
+        suppliers,
+        rules,
       ] = await Promise.all([
         fetchAll("companies", "id,name,country"),
         fetchAll(
@@ -72,13 +83,15 @@ export const useCampaignData = () => {
         ),
         fetchAll(
           "contact_profiles",
-          "contact_id,warmth,contact_status,email_trust,own_labels_only",
+          "contact_id,warmth,contact_status,email_trust,own_labels_only,level,last_reply_at",
         ),
         fetchAll("company_labels", "company_id,label_id,confirmed,source"),
         fetchAll("contact_labels", "contact_id,label_id,confirmed,source"),
         fetchAll("send_log", "contact_id,sent_at"),
         fetchAll("rule_settings", "key,value"),
         loadLabels(),
+        listSuppliers(),
+        listRules(),
       ]);
       const orgBy = new Map(orgs.map((o) => [Number(o.company_id), o]));
       const companyLabelsBy = group(companyLabels, "company_id");
@@ -117,6 +130,8 @@ export const useCampaignData = () => {
           company_id: c.company_id ? Number(c.company_id) : null,
           email: emails.find((e) => e.email)?.email ?? null,
           warmth: str(profile?.warmth),
+          level: str(profile?.level),
+          last_reply_at: str(profile?.last_reply_at),
           status: str(profile?.contact_status),
           trust: str(profile?.email_trust),
           own_labels_only: Boolean(profile?.own_labels_only),
@@ -125,6 +140,7 @@ export const useCampaignData = () => {
         };
       });
       const recent = rule.find((r) => r.key === "campaign_recent_days")?.value;
+      const stale = rule.find((r) => r.key === "stale_after_months")?.value;
       setData({
         companies: companyMap,
         people,
@@ -138,6 +154,9 @@ export const useCampaignData = () => {
           ),
         ].sort(),
         recentDays: typeof recent === "number" ? recent : 30,
+        staleMonths: typeof stale === "number" ? stale : 9,
+        suppliers,
+        rules,
       });
       setError(null);
     } catch (e) {

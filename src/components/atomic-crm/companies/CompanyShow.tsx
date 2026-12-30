@@ -41,6 +41,7 @@ import {
   CompanyInfo,
   ContextInfo,
 } from "./CompanyAside";
+import { CompanyOverview } from "./CompanyOverview";
 import { CompanyAvatar } from "./CompanyAvatar";
 
 export const CompanyShow = () => {
@@ -120,6 +121,10 @@ const CompanyShowContent = () => {
                 {record.name}
               </h5>
             </div>
+            <CompanyOverview
+              companyId={Number(record.id)}
+              companyName={record.name}
+            />
             <Tabs defaultValue={currentTab} onValueChange={handleTabChange}>
               <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="activity">

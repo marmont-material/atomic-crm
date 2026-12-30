@@ -130,12 +130,19 @@ select
     count(distinct t.id) filter (where t.done_date is null) as nb_tasks,
     cp.warmth,
     cp.contact_status,
-    cp.email_trust
+    cp.email_trust,
+    cp.level,
+    cp.last_reply_at,
+    cp.job_function,
+    cp.department,
+    cp.seniority,
+    cp.location
 from public.contacts co
     left join public.tasks t on co.id = t.contact_id
     left join public.companies c on co.company_id = c.id
     left join public.contact_profiles cp on cp.contact_id = co.id
-group by co.id, c.name, cp.warmth, cp.contact_status, cp.email_trust;
+group by co.id, c.name, cp.warmth, cp.contact_status, cp.email_trust, cp.level,
+    cp.last_reply_at, cp.job_function, cp.department, cp.seniority, cp.location;
 
 create or replace view public.init_state with (security_invoker = off) as
 select count(sub.id) as is_initialized

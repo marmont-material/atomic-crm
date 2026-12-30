@@ -1,11 +1,16 @@
+import { effectiveLevel, LEVEL_LABELS, type Level } from "../levels/levels";
+
 // Who gets a campaign. Pure functions, no data access.
 //
 // Rules agreed with Bradley (Dec 2026):
 // - Start big and narrow down: type, country and labels pick who is in.
 // - If any switched-on filter removes someone, they are out, and the reason is shown.
 // - Always out, cannot be switched off: left, bounced, do not email, personal
-//   address held, guessed email, no email.
-// - Switchable, on by default: Dishang's accounts, emailed recently, warm or close.
+//   address held, no email, ringfenced for the campaign's supplier.
+// - Levels (30 Dec): pick which levels get the campaign. Blind contacts can be
+//   emailed. Engaged contacts are out by default: they get a different kind of mail.
+// - Switchable, on by default: Dishang's accounts, emailed recently, on hold
+//   for the campaign's supplier.
 // - A hand tick brings one person back in, except for the always-out reasons.
 // - Missing data (no type, no country, no labels) keeps the person in, marked.
 
@@ -26,6 +31,8 @@ export type CampaignCompany = {
 
 export type CampaignPerson = {
   id: number;
+  level: string | null;
+  last_reply_at: string | null;
   name: string;
   title: string | null;
   company_id: number | null;
@@ -43,9 +50,10 @@ export type Audience = {
   countries: string[];
   labels: number[];
   unlabelled_in: boolean;
+  levels: Level[];
   cut_dishang: boolean;
   cut_recent: boolean;
-  cut_warm: boolean;
+  cut_on_hold: boolean;
   hand_in: number[];
   hand_out: number[];
 };
@@ -55,9 +63,10 @@ export const DEFAULT_AUDIENCE: Audience = {
   countries: [],
   labels: [],
   unlabelled_in: true,
+  levels: ["blind", "lead", "qualified"],
   cut_dishang: true,
   cut_recent: true,
-  cut_warm: true,
+  cut_on_hold: true,
   hand_in: [],
   hand_out: [],
 };
@@ -90,6 +99,20 @@ const ALWAYS_OUT: Record<string, string> = {
   held_freemail: "Personal address (held)",
 };
 
+export type SupplierRuleHit = { rule: string; supplier: string };
+
+export type JudgeOptions = {
+  staleMonths?: number;
+  // Rules for the campaign's supplier, by company id.
+  rules?: Map<number, SupplierRuleHit>;
+};
+
+export const personLevel = (
+  person: CampaignPerson,
+  staleMonths = 9,
+  today = new Date(),
+) => effectiveLevel(person.level, person.last_reply_at, staleMonths, today);
+
 export const effectiveLabels = (
   person: CampaignPerson,
   company: CampaignCompany | undefined,
@@ -104,7 +127,6 @@ const lockedReason = (person: CampaignPerson): string | null => {
   const status = person.status ?? "active";
   if (ALWAYS_OUT[status]) return ALWAYS_OUT[status];
   if (!person.email || person.trust === "none") return "No email address";
-  if (person.trust === "guessed") return "Guessed email";
   return null;
 };
 
@@ -117,9 +139,21 @@ const filterReasons = (
   audience: Audience,
   recentDays: number,
   today: Date,
+  options: JudgeOptions,
 ): { reasons: string[]; notes: string[] } => {
   const reasons: string[] = [];
   const notes: string[] = [];
+  const level = personLevel(person, options.staleMonths, today);
+  if (!audience.levels.includes(level.level))
+    reasons.push(
+      level.stale ? "Previously engaged" : LEVEL_LABELS[level.level],
+    );
+  else if (level.stale) notes.push("Previously engaged");
+  const hit = person.company_id
+    ? options.rules?.get(person.company_id)
+    : undefined;
+  if (hit?.rule === "restricted_pending" && audience.cut_on_hold)
+    reasons.push(`On hold for ${hit.supplier}`);
   const type = company?.company_type ?? null;
   if (audience.types.length > 0) {
     if (!type) notes.push("Type unknown");
@@ -152,11 +186,6 @@ const filterReasons = (
     const days = Math.floor(daysBetween(person.last_sent_at, today));
     if (days < recentDays) reasons.push(`Emailed ${days} days ago`);
   }
-  if (
-    audience.cut_warm &&
-    (person.warmth === "warm" || person.warmth === "close")
-  )
-    reasons.push(person.warmth === "close" ? "Close contact" : "Warm contact");
   return { reasons, notes };
 };
 
@@ -166,12 +195,18 @@ export const judgePeople = (
   audience: Audience,
   recentDays: number,
   today: Date,
+  options: JudgeOptions = {},
 ): Verdict[] =>
   people.map((person) => {
     const company = person.company_id
       ? companies.get(person.company_id)
       : undefined;
-    const locked = lockedReason(person);
+    const hit = person.company_id
+      ? options.rules?.get(person.company_id)
+      : undefined;
+    const locked =
+      lockedReason(person) ??
+      (hit?.rule === "protected" ? `Ringfenced for ${hit.supplier}` : null);
     if (locked)
       return { person, in: false, reasons: [locked], locked: true, notes: [] };
     const { reasons, notes } = filterReasons(
@@ -180,6 +215,7 @@ export const judgePeople = (
       audience,
       recentDays,
       today,
+      options,
     );
     if (audience.hand_out.includes(person.id))
       return {
@@ -201,7 +237,12 @@ export const judgePeople = (
   });
 
 const TRUST_RANK: Record<string, number> = { confirmed: 0, unconfirmed: 1 };
-const WARMTH_RANK: Record<string, number> = { close: 0, warm: 1, blind: 2 };
+const LEVEL_RANK: Record<string, number> = {
+  engaged: 0,
+  qualified: 1,
+  lead: 2,
+  blind: 3,
+};
 
 const labelMatch = (
   v: Verdict,
@@ -214,7 +255,7 @@ const labelMatch = (
     v.person.company_id ? companies.get(v.person.company_id) : undefined,
   ).some((id) => wanted.includes(id));
 
-// One person per brand: a label match first, then the best email, then warmth.
+// One person per brand: a label match first, then the best email, then level.
 export const pickMainPeople = (
   verdicts: Verdict[],
   companies: Map<number, CampaignCompany>,
@@ -232,7 +273,7 @@ export const pickMainPeople = (
     audience.hand_in.includes(v.person.id) ? 0 : 1,
     labelMatch(v, companies, audience.labels) ? 0 : 1,
     TRUST_RANK[v.person.trust ?? ""] ?? 2,
-    WARMTH_RANK[v.person.warmth ?? ""] ?? 3,
+    LEVEL_RANK[v.person.level ?? "lead"] ?? 2,
     v.person.id,
   ];
   const better = (a: Verdict, b: Verdict) => {
@@ -334,3 +375,19 @@ export const fillDraft = (
 
 export const mailtoLink = (to: string, subject: string, body: string) =>
   `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+// Brands where someone is engaged now: go lighter on their colleagues.
+export const brandsWithLiveContact = (
+  people: CampaignPerson[],
+  staleMonths = 9,
+  today = new Date(),
+): Set<number> =>
+  new Set(
+    people
+      .filter(
+        (p) =>
+          p.company_id &&
+          personLevel(p, staleMonths, today).level === "engaged",
+      )
+      .map((p) => p.company_id as number),
+  );

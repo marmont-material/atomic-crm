@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ArrowLeft } from "lucide-react";
+import { territoryCountries } from "../suppliers/territory";
 import { readAudience, type Audience } from "./campaignLogic";
 import {
   getCampaign,
@@ -62,6 +63,14 @@ export const CampaignPage = () => {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save");
     }
+    // Picking a supplier sets the countries to its remit, if none are chosen yet.
+    if (changes.supplier_id && audience && audience.countries.length === 0) {
+      const supplier = data?.suppliers.find(
+        (s) => s.id === changes.supplier_id,
+      );
+      const countries = territoryCountries(supplier?.territories);
+      if (countries) changeAudience({ ...audience, countries });
+    }
   };
 
   const changeAudience = async (next: Audience) => {
@@ -95,6 +104,7 @@ export const CampaignPage = () => {
           <StepWhat campaign={campaign} suppliers={suppliers} onSave={save} />
           <StepWho
             campaignId={campaignId}
+            supplierId={campaign.supplier_id}
             data={data}
             audience={audience}
             recipients={recipients}
@@ -105,6 +115,7 @@ export const CampaignPage = () => {
             <>
               <StepSecondPass
                 campaignId={campaignId}
+                supplierId={campaign.supplier_id}
                 data={data}
                 audience={audience}
                 recipients={recipients}
