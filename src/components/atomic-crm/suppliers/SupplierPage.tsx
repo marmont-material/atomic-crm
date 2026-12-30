@@ -4,7 +4,7 @@ import { ArrowLeft, Check, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { isOverdue } from "../pipeline/opportunities";
+import { isLate } from "../pipeline/opportunities";
 import { useSupplierWork } from "./useSupplierWork";
 import {
   RULE_LABELS,
@@ -15,6 +15,7 @@ import {
   updateSupplier,
 } from "./suppliersApi";
 import { TERRITORY_CODES } from "./territory";
+import { SupplierCompanyLink } from "./SupplierCompanyLink";
 
 const STAGE_TEXT: Record<string, string> = {
   enquiry: "Enquiry",
@@ -194,7 +195,9 @@ export const SupplierPage = () => {
               <span
                 className={
                   "text-xs " +
-                  (isOverdue(o) ? "text-red-600" : "text-muted-foreground")
+                  (isLate(o.next_due)
+                    ? "text-red-600"
+                    : "text-muted-foreground")
                 }
               >
                 {o.next_step ?? "No next step"}
@@ -208,6 +211,15 @@ export const SupplierPage = () => {
 
       <section className="space-y-3 rounded-xl border p-4">
         <h2 className="text-lg font-semibold">Remit</h2>
+        <SupplierCompanyLink
+          companyId={supplier.company_id}
+          onSave={(companyId) =>
+            run(
+              () => updateSupplier(supplierId, { company_id: companyId }),
+              "Company link saved.",
+            )
+          }
+        />
         <div
           className="flex flex-wrap gap-2"
           role="group"

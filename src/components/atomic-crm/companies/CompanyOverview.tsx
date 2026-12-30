@@ -7,14 +7,17 @@ import { LevelBadge } from "../levels/LevelBadge";
 import { useStaleMonths } from "../levels/useStaleMonths";
 import { brandLevel, effectiveLevel } from "../levels/levels";
 import { useCampaignData } from "../campaigns/useCampaignData";
-import { OpportunityEditor } from "../pipeline/OpportunityEditor";
+import { ProgrammeEditor } from "../pipeline/ProgrammeEditor";
 import {
-  isOverdue,
-  loadOpportunities,
+  isLate,
+  loadProgrammes,
   loadStages,
-  type Opportunity,
+  programmeNext,
+  programmeStage,
+  type Programme,
   type Stage,
 } from "../pipeline/opportunities";
+import { LogBox, type LogEntry } from "./LogBox";
 import { RULE_LABELS, rulesFor } from "../suppliers/suppliersApi";
 import { STATUS_LABELS } from "../contacts/contactProfileLabels";
 
@@ -77,9 +80,10 @@ export const CompanyOverview = ({
   const staleMonths = useStaleMonths();
   const { data: directory } = useCampaignData();
   const [overview, setOverview] = useState<Overview | null>(null);
-  const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
+  const [programmes, setProgrammes] = useState<Programme[]>([]);
   const [stages, setStages] = useState<Stage[]>([]);
-  const [editing, setEditing] = useState<Opportunity | null>(null);
+  const [log, setLog] = useState<LogEntry[]>([]);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
 
@@ -92,39 +96,52 @@ export const CompanyOverview = ({
         companyId,
       );
       const ids = contacts.map((c) => Number(c.id));
-      const [profiles, sends, recipients, org, allOpps, allStages] =
-        await Promise.all([
-          ids.length
-            ? rows(
-                "contact_profiles",
-                "contact_id,level,last_reply_at,contact_status",
-                "contact_id",
-                ids,
-              )
-            : [],
-          ids.length
-            ? rows(
-                "send_log",
-                "contact_id,supplier,sent_at,subject",
-                "contact_id",
-                ids,
-              )
-            : [],
-          rows(
-            "campaign_recipients",
-            "initiative_id,draft_status",
-            "company_id",
-            companyId,
-          ),
-          rows(
-            "organisation_profiles",
-            "parent_company_id",
-            "company_id",
-            companyId,
-          ),
-          loadOpportunities(),
-          loadStages(),
-        ]);
+      const [
+        profiles,
+        sends,
+        recipients,
+        org,
+        allProgrammes,
+        allStages,
+        logRows,
+      ] = await Promise.all([
+        ids.length
+          ? rows(
+              "contact_profiles",
+              "contact_id,level,last_reply_at,contact_status",
+              "contact_id",
+              ids,
+            )
+          : [],
+        ids.length
+          ? rows(
+              "send_log",
+              "contact_id,supplier,sent_at,subject",
+              "contact_id",
+              ids,
+            )
+          : [],
+        rows(
+          "campaign_recipients",
+          "initiative_id,draft_status",
+          "company_id",
+          companyId,
+        ),
+        rows(
+          "organisation_profiles",
+          "parent_company_id",
+          "company_id",
+          companyId,
+        ),
+        loadProgrammes(),
+        loadStages(),
+        rows(
+          "work_log",
+          "id,kind,note,happened_on,contact_id",
+          "company_id",
+          companyId,
+        ),
+      ]);
       const profileBy = new Map(profiles.map((p) => [Number(p.contact_id), p]));
       const sendList: Sent[] = sends
         .map((s) => ({
@@ -171,7 +188,21 @@ export const CompanyOverview = ({
           ? { id: Number(parent.id), name: String(parent.name) }
           : null,
       });
-      setOpportunities(allOpps.filter((o) => o.company_id === companyId));
+      setProgrammes(
+        allProgrammes.filter(
+          (p) => p.company_id === companyId || p.for_company_id === companyId,
+        ),
+      );
+      setLog(
+        logRows
+          .map((r) => ({
+            id: Number(r.id),
+            kind: String(r.kind),
+            note: String(r.note),
+            happened_on: String(r.happened_on),
+          }))
+          .sort((a, b) => b.happened_on.localeCompare(a.happened_on)),
+      );
       setStages(allStages);
       setError("");
     } catch (e) {
@@ -190,7 +221,16 @@ export const CompanyOverview = ({
     .filter((p) => !p.status || p.status === "active")
     .map((p) => effectiveLevel(p.level, p.last_reply_at, staleMonths));
   const brand = brandLevel(states);
-  const live = opportunities.filter((o) => o.stage_code !== "dropped");
+  const live = programmes.filter(
+    (p) => p.status === "open" && programmeStage(p, stages) !== "dropped",
+  );
+  const liveLines = live.flatMap((p) =>
+    p.lines.filter((l) => l.stage_code !== "dropped"),
+  );
+  const asSupplier = (directory?.suppliers ?? []).filter(
+    (s) => s.company_id === companyId,
+  );
+  const editing = programmes.find((p) => p.id === editingId) ?? null;
   const stageLabel = (code: string) =>
     stages.find((s) => s.code === code)?.label ?? code;
 
@@ -203,7 +243,7 @@ export const CompanyOverview = ({
         text: RULE_LABELS[hit.rule] ?? hit.rule,
         tone: "text-red-700 dark:text-red-300",
       };
-    const opp = live.find((o) => o.supplier_id === supplierId);
+    const opp = liveLines.find((o) => o.supplier_id === supplierId);
     if (opp)
       return {
         text: `${stageLabel(opp.stage_code)}: ${opp.what}`,
@@ -227,6 +267,15 @@ export const CompanyOverview = ({
             to
           </span>
         )}
+        {asSupplier.map((s) => (
+          <Link
+            key={s.id}
+            to={`/suppliers/${s.id}`}
+            className="rounded bg-muted px-2 py-0.5 text-xs hover:underline"
+          >
+            Also a supplier: {s.name}
+          </Link>
+        ))}
         {overview.parent && (
           <span className="text-muted-foreground">
             Part of{" "}
@@ -323,33 +372,69 @@ export const CompanyOverview = ({
           <p className="text-sm text-muted-foreground">Nothing live.</p>
         )}
         <div className="divide-y">
-          {live.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              onClick={() => setEditing(o)}
-              className="flex w-full flex-wrap items-center gap-3 py-1.5 text-left text-sm hover:bg-muted"
-            >
-              <span className="flex-1 font-medium">{o.what}</span>
-              <span className="text-muted-foreground">
-                {o.supplier_name ?? "No supplier yet"}
-              </span>
-              <span className="rounded bg-muted px-2 py-0.5 text-xs">
-                {stageLabel(o.stage_code)}
-              </span>
-              <span
-                className={
-                  "text-xs " +
-                  (isOverdue(o) ? "text-red-600" : "text-muted-foreground")
-                }
+          {live.map((p) => {
+            const next = programmeNext(p);
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setEditingId(p.id)}
+                className="w-full space-y-1 py-2 text-left text-sm hover:bg-muted"
               >
-                {o.next_step ?? "No next step"}
-                {o.next_due && ` · ${fmt(o.next_due)}`}
-              </span>
-            </button>
-          ))}
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="flex-1 font-medium">
+                    {p.name}
+                    {p.company_id !== companyId && (
+                      <span className="font-normal text-muted-foreground">
+                        {" "}
+                        (bought by {p.company_name})
+                      </span>
+                    )}
+                    {p.for_company_name && p.company_id === companyId && (
+                      <span className="font-normal text-muted-foreground">
+                        {" "}
+                        for {p.for_company_name}
+                      </span>
+                    )}
+                  </span>
+                  <span className="rounded bg-muted px-2 py-0.5 text-xs">
+                    {stageLabel(programmeStage(p, stages))}
+                  </span>
+                  <span
+                    className={
+                      "text-xs " +
+                      (isLate(next.due)
+                        ? "text-red-600"
+                        : "text-muted-foreground")
+                    }
+                  >
+                    {next.step ?? "No next step"}
+                    {next.due && ` · ${fmt(next.due)}`}
+                  </span>
+                </div>
+                {p.lines.length > 0 && (
+                  <div className="text-xs text-muted-foreground">
+                    {p.lines
+                      .filter((l) => l.stage_code !== "dropped")
+                      .map(
+                        (l) =>
+                          `${l.what}${l.supplier_name ? ` (${l.supplier_name}, ${stageLabel(l.stage_code).toLowerCase()})` : ""}`,
+                      )
+                      .join(" · ")}
+                  </div>
+                )}
+              </button>
+            );
+          })}
         </div>
       </section>
+
+      <LogBox
+        companyId={companyId}
+        entries={log}
+        people={overview.people.map((p) => ({ id: p.id, name: p.name }))}
+        onSaved={load}
+      />
 
       <section className="space-y-2 rounded-xl border p-3">
         <h3 className="font-medium">What's been sent</h3>
@@ -383,17 +468,23 @@ export const CompanyOverview = ({
       </section>
 
       {directory && (
-        <OpportunityEditor
+        <ProgrammeEditor
           open={creating || !!editing}
-          opportunity={editing}
+          programme={editing}
           data={directory}
           stages={stages}
           presetCompanyId={companyId}
           onClose={() => {
             setCreating(false);
-            setEditing(null);
+            setEditingId(null);
           }}
-          onSaved={load}
+          onSaved={async (createdId) => {
+            await load();
+            if (createdId) {
+              setCreating(false);
+              setEditingId(createdId);
+            }
+          }}
         />
       )}
     </div>
